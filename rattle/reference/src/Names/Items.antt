@@ -5,6 +5,8 @@
 
 from Rattle.syntax.specs.Ast use Ast, Sort
 from RattleLanguage.Limits use CompilationConfig
+from RattleLanguage.Target use Target, bits32, little_endian, x86_64
+from std.Path use refl
 from RattleReference.Prelude use
     Bool, List, Option, String, Text, [], count_from, false, filter_map, find, flat_map, length,
     map, max, nested, none, only_if, same_list, some, spells, suc, take, text, true, zero, ℕ, ◌%◌,
@@ -126,8 +128,31 @@ pub record EffortConfig : Type 0 where
   pub search_depth : ℕ
   pub max_macro_depth : ℕ
 
+-- Stage 0 serializes Items, so store a name instead of a record containing functions.
+pub data Architecture : Type 0 where
+  amd64 rv32imc : Architecture
+
+abbrev pub target_of : Architecture → Target
+target_of amd64 = x86_64
+target_of rv32imc = record {
+  pointer_size = bits32;
+  pointer_align = 4;
+  int_max_align = 8;
+  are_powers = (2, 3, refl, refl);
+  endianness = little_endian;
+  -- The language assumes at least four bytes. The IMC backend rejects all atomics.
+  max_atomic_size = 4;
+  has_fetch = λ _ _. false;
+  page_size = 4096;
+  has_system_calls = false;
+  has_mapping = false;
+  has_threads = false;
+  has_thread_locals = false;
+}
+
 -- The lists of ids are only there for speed. Each has the latest first.
 pub record Items : Type 0 where
+  pub architecture : Architecture
   pub limits : CompilationConfig
   pub effort : EffortConfig
   pub count : ℕ
@@ -170,6 +195,7 @@ no_item = record {
 
 abbrev pub no_items : CompilationConfig → EffortConfig → Items
 no_items limits effort = record {
+  architecture = amd64;
   limits = limits;
   effort = effort;
   count = 0;

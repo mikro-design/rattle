@@ -1,0 +1,31 @@
+pub fn zero() -> u32 { 0x9876_f800 }
+pub fn one(x: i8) -> i32 { x as i32 }
+pub fn eight(a: u32, b: u32, c: u32, d: u32, e: u32, f: u32, g: u32, h: u32) -> u32 {
+    a ^ b ^ c ^ d ^ e ^ f ^ g ^ h
+}
+pub fn nine(a: u32, b: u32, c: u32, d: u32, e: u32, f: u32, g: u32, h: u32, i: i16) -> i16 {
+    i
+}
+pub fn twelve(a: u32, b: u32, c: u32, d: u32, e: u32, f: u32, g: u32, h: u32,
+              i: u32, j: u32, k: u32, l: u32) -> u32 {
+    let r = eight(h, g, f, e, d, c, b, a);
+    r ^ i ^ j ^ k ^ l
+}
+pub fn nested(x: u32) -> u32 {
+    twelve(1, x, 3, 4, 5, 6, 7, 8, 9, 10, 11, zero()) ^ x
+}
+pub fn sdiv(x: i32, y: i32) -> i32 {
+    if y == 0 { 0 } else if y == -1 { 1 } else { x / y }
+}
+pub fn urem(x: u32, y: u32) -> u32 {
+    if y == 0 { x } else { x % y }
+}
+pub fn narrow(x: u32) -> u8 {
+    if x < 256 { x as u8 } else { 255 }
+}
+pub fn shr(x: i16) -> i16 { x >> 3 }
+pub fn wrap(x: u8, y: u8) -> u8 { core::intrinsics::wrapping_add(x, y) }
+pub fn word() -> usize { 0xffff_ffff }
+pub fn choose(x: u8) -> u32 { match x { 1 => 2, 2 => 4, _ => 0 } }
+pub fn call_nine(x: i16) -> i16 { nine(1, 2, 3, 4, 5, 6, 7, 8, x) }
+pub fn call_one(x: i8) -> i32 { one(x) }

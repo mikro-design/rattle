@@ -1,0 +1,26 @@
+{
+  "cpython-3.12.16+20261215-aarch64-apple-darwin-install_only_stripped.tar.gz": {
+    "sha256": "608715a9847420a9928bdf8d2fb8138b85fdd688880a5f957c25513160597255",
+    "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16%2B20261215-aarch64-apple-darwin-install_only_stripped.tar.gz"
+  },
+  "cpython-3.12.16+20261215-x86_64-apple-darwin-install_only_stripped.tar.gz": {
+    "sha256": "c6383b7e07bfda82bde259e716b1a66b57e794601bc883c4a60a14d5685fa995",
+    "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16%2B20261215-x86_64-apple-darwin-install_only_stripped.tar.gz"
+  },
+  "cpython-3.12.16+20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz": {
+    "sha256": "482ab7e324d42b0701f9ae88a8a86e9591b84a9a89d69e91d760796474609aad",
+    "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16%2B20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz"
+  },
+  "xpack-riscv-none-elf-gcc-15.2.0-1-darwin-arm64.tar.gz": {
+    "sha256": "6588e8351455fad8aca37551f0e5a5543f3346bfa9a837cf03cbd3bdd4989f8f",
+    "url": "https://github.com/xpack-dev-tools/riscv-none-elf-gcc-xpack/releases/download/v15.2.0-1/xpack-riscv-none-elf-gcc-15.2.0-1-darwin-arm64.tar.gz"
+  },
+  "xpack-riscv-none-elf-gcc-15.2.0-1-darwin-x64.tar.gz": {
+    "sha256": "98e83f097b10163869dabffd58389ac8e4eb41bae0f67124569158655be593ea",
+    "url": "https://github.com/xpack-dev-tools/riscv-none-elf-gcc-xpack/releases/download/v15.2.0-1/xpack-riscv-none-elf-gcc-15.2.0-1-darwin-x64.tar.gz"
+  },
+  "xpack-riscv-none-elf-gcc-15.2.0-1-linux-x64.tar.gz": {
+    "sha256": "aaaa8060c914851a3e5ee1ba82cc3d6f80972f90638a05c6e823a37557a33758",
+    "url": "https://github.com/xpack-dev-tools/riscv-none-elf-gcc-xpack/releases/download/v15.2.0-1/xpack-riscv-none-elf-gcc-15.2.0-1-linux-x64.tar.gz"
+  }
+}

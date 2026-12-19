@@ -1,0 +1,12 @@
+pub mod intrinsics {
+    #[intrinsic = "wrapping_add"]
+    pub fn wrapping_add<T>(x: T, y: T) -> T;
+    #[intrinsic = "wrapping_sub"]
+    pub fn wrapping_sub<T>(x: T, y: T) -> T;
+    #[intrinsic = "wrapping_mul"]
+    pub fn wrapping_mul<T>(x: T, y: T) -> T;
+    #[intrinsic = "wrapping_shl"]
+    pub fn wrapping_shl<T>(x: T, amount: u32) -> T;
+    #[intrinsic = "wrapping_shr"]
+    pub fn wrapping_shr<T>(x: T, amount: u32) -> T;
+}

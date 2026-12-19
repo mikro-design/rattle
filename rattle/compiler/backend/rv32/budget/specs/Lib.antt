@@ -1,0 +1,6 @@
+from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌
+from native.Bool use leb
+from std.Bool use cond
+
+abbrev pub fits : ℕ → ℕ → ℕ → ℕ → ℕ
+fits available reserve count unit = cond (leb (reserve + count * unit) available) 1 0

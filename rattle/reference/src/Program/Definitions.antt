@@ -10,7 +10,7 @@ from Rattle.body.specs.Lowering use lower_function
 use Rattle.body.specs.Syntax as Code
 from Rattle.syntax.specs.Literals use Value, literal_value
 use RattleLanguage.Syntax as Mir
-from RattleLanguage.Target use x86_64
+from RattleReference.Names.Items use target_of
 from RattleLanguage.Value use from_bits, width
 from RattleReference.Checks.Constants use check_constant
 from RattleReference.Checks.Impls use check_item
@@ -144,7 +144,7 @@ mod _ (env : ParamEnv) (owner : Item) where
       let is_asked = λ (name : String).
         any (λ (it : Text × Text). spells "repr" it.0 && spells name it.1) owner.attributes in
       let tag : Mir.Ty = elim (find (λ it. is_asked it.0) primitive_types) [
-        | some (_, leaf (of_scalar it)) ↦ on_target x86_64 it
+        | some (_, leaf (of_scalar it)) ↦ on_target (target_of items.architecture) it
         | _ ↦ Mir.unit
       ] in
       let is_never_zero = any (λ (it : Text × Text). spells "never_zero" it.0) owner.attributes in

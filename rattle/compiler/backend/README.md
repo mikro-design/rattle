@@ -1,5 +1,7 @@
 # The backend
 
+The [RV32IMC driver](rv32/README.md) has a separate path from the reference frontend to relocatable ILP32 objects. The following presets describe the self-hosted x86-64 compiler.
+
 The backend takes MIR to an executable. A preset chooses its passes and its code generator.
 
 | Preset | MIR to MIR | MIR to x86-64 |

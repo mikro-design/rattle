@@ -1,6 +1,19 @@
 # Rattle
 
-Research preview. Not maintained and not accepting contributions.
+[![RV32IMC builds](https://github.com/mikro-design/rattle/actions/workflows/rv32.yml/badge.svg)](https://github.com/mikro-design/rattle/actions/workflows/rv32.yml)
+
+This fork adds an experimental [RV32IMC compiler](rattle/compiler/backend/rv32/README.md)
+for bare-metal ILP32 targets. [Download the preview packages](https://github.com/mikro-design/rattle/releases)
+for Linux x86-64, Apple Silicon or Intel macOS. Extract the archive and run
+the example from inside its directory.
+
+```sh
+./rattle-rv build example/budget/src/lib.rt --target rv32imc --abi ilp32 -Os --require mir --out build
+```
+
+The scalar backend checks MIR obligations and emits a linkable ELF32 object.
+The self-hosted compiler and its executable theorem still target x86-64 Linux.
+The original upstream project description follows.
 
 > [!WARNING]
 > Rattle is not security audited, so it should not be used for deployment or verification of untrusted or malicious code.

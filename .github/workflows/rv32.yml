@@ -1,0 +1,67 @@
+name: RV32IMC
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Build and test ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {platform: linux-x86_64, runner: ubuntu-24.04}
+          - {platform: macos-arm64, runner: macos-15}
+          - {platform: macos-x86_64, runner: macos-15-intel}
+    env:
+      RV: rattle/compiler/backend/rv32
+      PLATFORM: ${{ matrix.platform }}
+      MACOSX_DEPLOYMENT_TARGET: "12.0"
+      COPYFILE_DISABLE: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: antt/target
+          key: antt-${{ matrix.platform }}-${{ hashFiles('antt/Cargo.lock', 'antt/rust-toolchain.toml', 'antt/crates/**/*.rs', 'antt/kernels/**/*.rs') }}
+      - name: Build the native AnTT host and check the RV32 frontend
+        run: |
+          set -euo pipefail
+          python -m pip install -r "$RV/requirements.txt"
+          "$RV/bootstrap.sh"
+      - name: Verify pinned dependencies and test RV32 instruction encodings
+        run: |
+          set -euo pipefail
+          python "$RV/tools/fetch.py" "$PLATFORM" "$RUNNER_TEMP/deps"
+          export CROSS_COMPILE="$RUNNER_TEMP/deps/xpack/bin/riscv-none-elf-"
+          cd "$RV/tests"
+          python -c 'import json, encoding; print(encoding.validate(json.load(open("encodings.json"))))'
+      - name: Create and run the standalone package
+        run: |
+          set -euo pipefail
+          python "$RV/tools/package.py" --platform "$PLATFORM" \
+            --antt antt/target/release/antt --python "$RUNNER_TEMP"/deps/cpython-*.tar.gz \
+            --xpack "$RUNNER_TEMP/deps/xpack" --out dist
+          "$RV/tests/package.sh" "dist/rattle-rv-$PLATFORM.tar.gz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rattle-rv-${{ matrix.platform }}
+          path: dist/rattle-rv-*
+          compression-level: 0
+          if-no-files-found: error

@@ -1,0 +1,11 @@
+#[total]
+pub fn fits_budget(available: u32, reserve: u32, count: u16, unit: u16) -> u32
+    ensures { result ≡ specs.fits available reserve count unit }
+{
+    if available < reserve {
+        0
+    } else {
+        let cost = (count as u32) * (unit as u32);
+        if cost <= available - reserve { 1 } else { 0 }
+    }
+}

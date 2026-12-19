@@ -1,0 +1,30 @@
+pub fn add32(a: u32, b: u32) -> u32 { core::intrinsics::wrapping_add(a, b) }
+pub fn sub32(a: u32, b: u32) -> u32 { core::intrinsics::wrapping_sub(a, b) }
+pub fn mul32(a: u32, b: u32) -> u32 { core::intrinsics::wrapping_mul(a, b) }
+pub fn shl32(a: u32, b: u32) -> u32 { core::intrinsics::wrapping_shl(a, b) }
+pub fn shr32(a: u32, b: u32) -> u32 { core::intrinsics::wrapping_shr(a, b) }
+pub fn sar32(a: i32, b: u32) -> i32 { core::intrinsics::wrapping_shr(a, b) }
+pub fn div32(a: u32, b: u32) -> u32 { if b == 0 { 0 } else { a / b } }
+pub fn rem32(a: u32, b: u32) -> u32 { if b == 0 { a } else { a % b } }
+pub fn sdiv32(a: i32, b: i32) -> i32 {
+    if b == 0 { 0 } else if b == -1 { 0 } else { a / b }
+}
+pub fn srem32(a: i32, b: i32) -> i32 {
+    if b == 0 { a } else if b == -1 { 0 } else { a % b }
+}
+pub fn band(a: u32, b: u32) -> u32 { a & b }
+pub fn bor(a: u32, b: u32) -> u32 { a | b }
+pub fn bxor(a: u32, b: u32) -> u32 { a ^ b }
+pub fn invert(a: u32) -> u32 { !a }
+pub fn eq(a: u32, b: u32) -> bool { a == b }
+pub fn ne(a: u32, b: u32) -> bool { a != b }
+pub fn lt(a: i32, b: i32) -> bool { a < b }
+pub fn ge(a: i32, b: i32) -> bool { a >= b }
+pub fn le(a: u32, b: u32) -> bool { a <= b }
+pub fn gt(a: u32, b: u32) -> bool { a > b }
+pub fn add8(a: i8, b: i8) -> i8 { core::intrinsics::wrapping_add(a, b) }
+pub fn sub16(a: u16, b: u16) -> u16 { core::intrinsics::wrapping_sub(a, b) }
+pub fn mul16(a: i16, b: i16) -> i16 { core::intrinsics::wrapping_mul(a, b) }
+pub fn shl8(a: u8, b: u32) -> u8 { core::intrinsics::wrapping_shl(a, b) }
+pub fn sar16(a: i16, b: u32) -> i16 { core::intrinsics::wrapping_shr(a, b) }
+pub fn shr8(a: u8, b: u32) -> u8 { core::intrinsics::wrapping_shr(a, b) }

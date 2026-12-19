@@ -1,0 +1,13 @@
+{
+  "name": "RattleRV32",
+  "mounts": {
+    "Rattle.syntax.specs": "../../../reference/mounts/syntax",
+    "RattleReference": "../../../reference",
+    "RattleLanguage": "../../../logic/semantics/language",
+    "RattleTypeCheck": "../../../logic/guarantees/typecheck",
+    "Rattle.limits.specs": "../../../reference/mounts/limits",
+    "std": "../../../antt/lib",
+    "native": "../../../antt/lib/native"
+  },
+  "native-extensions": ["nat", "char", "string"]
+}

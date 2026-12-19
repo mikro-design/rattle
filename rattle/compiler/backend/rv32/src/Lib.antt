@@ -1,0 +1,92 @@
+from Rattle.limits.specs.TheConstants use
+    DEFAULT_MACRO_DEPTH, DEFAULT_SEARCH_DEPTH, DEFAULT_TYPE_DEPTH
+from Rattle.syntax.specs.Ast use Ast, Sort
+use RattleLanguage.Syntax as M
+from RattleReference.Encoding.BuiltIn use of_code
+from RattleReference.Names.Items use Item, Parameter, a_function, item, rv32imc
+from RattleReference.Names.Outlines use lone
+from RattleReference.Prelude use
+    Bool, List, Result, Text, [], expect, invalid, is_empty, list_of, none, not, pure, require,
+    some, text, try_map, ℕ, ◌>>=◌, ◌>>◌, ◌∷◌
+from RattleReference.Program.Crates use compile_crate
+from RattleReference.Program.Linking use Compiled, link, no_crates
+from RattleTypeCheck.Headers use Headers
+from RattleTypeCheck.Items use function_ok
+from std.Bool use false
+
+abbrev empty : Compiled
+empty =
+    let initial =
+      no_crates (record { max_type_depth = DEFAULT_TYPE_DEPTH })
+        (record { search_depth = DEFAULT_SEARCH_DEPTH; max_macro_depth = DEFAULT_MACRO_DEPTH }) in
+    record initial { items.architecture = rv32imc }
+
+pub record Export : Type 0 where
+  pub id : ℕ
+  pub name : Text
+  pub external : Bool
+  pub names : List Text
+  pub contracts : List (Text × Text)
+  pub mir : M.Function
+
+abbrev binding : Parameter → Result Text
+binding p = elim p.pattern [
+  | Ast.path_pattern path ↦ expect "a parameter needs a name" (lone path)
+  | Ast.binding false _ name ↦ pure name
+  | _ ↦ invalid "expected a scalar binding"
+]
+
+abbrev clause : Ast Sort.clause → Result (Text × Text)
+clause (Ast.contract_clause keyword false _ body) = pure (keyword, body)
+clause _ = invalid "unsupported contract clause"
+
+abbrev export : Item → M.Function → Result Export
+export it f = do
+  require (not it.is_unsafe) "unsafe function"
+  require (not it.is_rust) "Rust dialect"
+  require (is_empty it.generics.parameters) "generic function"
+  names ← elim it.kind [
+    | a_function fun ↦ try_map fun.parameters binding
+    | _ ↦ invalid "expected a function"
+  ]
+  contracts ← elim it.syntax [
+    | Ast.function_item none _ _ _ _ _ clauses _ ↦ try_map (list_of clauses) clause
+    | _ ↦ invalid "expected an ordinary function"
+  ]
+  pure (record {
+    id = it.id;
+    name = it.name;
+    external = is_empty it.visibility;
+    names = names;
+    contracts = contracts;
+    mir = f;
+  })
+
+abbrev pub compile : (intrinsics source : Text) → Result (List Export)
+compile intrinsics source = do
+  core ←
+      compile_crate empty
+        (record { name = text "core"; dependencies = []; files = [ ([], intrinsics) ] })
+  app ←
+      compile_crate core (record { name = text "app"; dependencies = []; files = [ ([], source) ] })
+  let program = link (λ _. none) app
+  let headers : Headers = record {
+    functions = λ id. elim (program.functions id) [
+      | none ↦ none
+      | some f ↦ some (record {
+        scope = record { generics = f.generics; kinds = [] };
+        parameters = f.parameters;
+        result = f.result;
+      })
+    ];
+    traits = λ _. none;
+    type_kinds = λ _. [];
+    impl_kinds = λ _. [];
+    is_static = λ _. false;
+  }
+  try_map app.definitions (elim [
+    | of_code id f ↦ do
+      require (function_ok program.declarations headers id f) "RV32 MIR type check failed"
+      export (item app.items id) f
+    | _ ↦ invalid "only scalar functions are supported"
+  ])

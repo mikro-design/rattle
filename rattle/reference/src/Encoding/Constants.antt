@@ -11,7 +11,8 @@ use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use
     Constant, Constants, aggregate_constant, function_constant, next_constant, no_constants,
     repeat_constant, scalar_constant, static_constant
-from RattleLanguage.Target use x86_64
+from RattleLanguage.Target use Target
+from RattleReference.Names.Items use target_of
 from RattleLanguage.Value use Value, to_bits
 from RattleReference.Encoding.Lang use lang_items
 from RattleReference.Encoding.Tables use callee, empty_table, entry
@@ -41,41 +42,42 @@ abbrev to_constants : List Constant → Constants
 to_constants [] = no_constants
 to_constants (first ∷ rest) = next_constant first (to_constants rest)
 
-abbrev as_value : Constant → Action Table Value
-as_value (scalar_constant ty bits) =
-    expect "not a number" (constant_value (on_target x86_64 ty) bits)
-as_value _ = invalid "a constant computes with an address"
+mod _ (target : Target) where
+  abbrev as_value : Constant → Action Table Value
+  as_value (scalar_constant ty bits) =
+      expect "not a number" (constant_value (on_target target ty) bits)
+  as_value _ = invalid "a constant computes with an address"
 
-abbrev from_value : Mir.Ty → Option Value → Action Table Constant
-from_value ty (some (Value.bool it)) = pure (scalar_constant ty (if it then 1 else 0))
-from_value ty (some (Value.int width it)) = pure (scalar_constant ty (to_bits width it))
-from_value ty (some (Value.float _ bits)) = pure (scalar_constant ty bits)
-from_value ty (some (Value.maybe_nan _ (some bits))) = pure (scalar_constant ty bits)
-from_value _ (some _) = undecided "a constant is a NaN"
-from_value _ none = invalid "a constant is undefined"
+  abbrev from_value : Mir.Ty → Option Value → Action Table Constant
+  from_value ty (some (Value.bool it)) = pure (scalar_constant ty (if it then 1 else 0))
+  from_value ty (some (Value.int width it)) = pure (scalar_constant ty (to_bits width it))
+  from_value ty (some (Value.float _ bits)) = pure (scalar_constant ty bits)
+  from_value ty (some (Value.maybe_nan _ (some bits))) = pure (scalar_constant ty bits)
+  from_value _ (some _) = undecided "a constant is a NaN"
+  from_value _ none = invalid "a constant is undefined"
 
-abbrev fold_operation : Ty → Mir.Ty → Operation → List Constant → Action Table Constant
-fold_operation _ ty (unary op) [ a ] = do from_value ty (unary_value op (← as_value a))
-fold_operation _ ty (binary op) [ a, b ] = do
-  from_value ty (binary_value op (← as_value a) (← as_value b))
-fold_operation τ ty cast [ a ] = elim (head τ) [
-  | of_pointer _ ↦
-      pure (elim a [ scalar_constant _ bits ↦ scalar_constant ty bits | address ↦ address ])
-  | _ ↦ do from_value ty (cast_value (on_target x86_64 ty) (← as_value a))
-]
-fold_operation τ ty (construct which order _) fields =
-    let nothing = scalar_constant ty 0 in
-    let ordered = to_constants (in_declared_order nothing (length fields) order fields) in
-    pure (if same τ unit then nothing else aggregate_constant ty which ordered)
-fold_operation τ ty repeat (a ∷ _) = elim τ [
-  | array_ty _ (leaf (of_number zero)) ↦ pure (aggregate_constant ty 0 no_constants)
-  | array_ty _ (leaf (of_number count)) ↦ pure (repeat_constant ty count a)
-  | _ ↦ invalid "a constant depends on a parameter"
-]
-fold_operation _ _ (adjusted to_const) [ a ] = pure a
-fold_operation _ _ (adjusted reborrow) [ a ] = pure a
-fold_operation _ _ (adjusted unchanged) [ a ] = pure a
-fold_operation _ _ _ _ = undecided "this operation in a static or a pattern's constant"
+  abbrev fold_operation : Ty → Mir.Ty → Operation → List Constant → Action Table Constant
+  fold_operation _ ty (unary op) [ a ] = do from_value ty (unary_value op (← as_value a))
+  fold_operation _ ty (binary op) [ a, b ] = do
+    from_value ty (binary_value op (← as_value a) (← as_value b))
+  fold_operation τ ty cast [ a ] = elim (head τ) [
+    | of_pointer _ ↦
+        pure (elim a [ scalar_constant _ bits ↦ scalar_constant ty bits | address ↦ address ])
+    | _ ↦ do from_value ty (cast_value (on_target target ty) (← as_value a))
+  ]
+  fold_operation τ ty (construct which order _) fields =
+      let nothing = scalar_constant ty 0 in
+      let ordered = to_constants (in_declared_order nothing (length fields) order fields) in
+      pure (if same τ unit then nothing else aggregate_constant ty which ordered)
+  fold_operation τ ty repeat (a ∷ _) = elim τ [
+    | array_ty _ (leaf (of_number zero)) ↦ pure (aggregate_constant ty 0 no_constants)
+    | array_ty _ (leaf (of_number count)) ↦ pure (repeat_constant ty count a)
+    | _ ↦ invalid "a constant depends on a parameter"
+  ]
+  fold_operation _ _ (adjusted to_const) [ a ] = pure a
+  fold_operation _ _ (adjusted reborrow) [ a ] = pure a
+  fold_operation _ _ (adjusted unchanged) [ a ] = pure a
+  fold_operation _ _ _ _ = undecided "this operation in a static or a pattern's constant"
 
 abbrev takes_address : Operation → Bool
 takes_address (written (autoref _)) = true
@@ -120,7 +122,7 @@ mod _ (env : ParamEnv) (owner : Id) where
       ]
       | apply _ (adjusted reborrow) (cons (apply _ (adjusted deref) (cons pointer _)) _) ↦
           fold_constant fuel from arguments locals pointer
-      | literal _ it ↦ do pure (scalar_constant ty (← unwrap "not a number" (literal_bits τ it)))
+      | literal _ it ↦ do pure (scalar_constant ty (← unwrap "not a number" (literal_bits (target_of env.items.architecture) τ it)))
       | block _ nil (present last) ↦ fold_constant fuel from arguments locals last
       | local _ x ↦ elim (find (λ it. is_just_variable x it.0) locals) [
         | some it ↦ pure it.1
@@ -146,7 +148,7 @@ mod _ (env : ParamEnv) (owner : Id) where
           if takes_address op
           then address (from_many operands)
           else try_map (from_many operands) (fold_constant fuel from arguments locals)
-            >>= fold_operation τ ty op
+            >>= fold_operation (target_of env.items.architecture) τ ty op
       | _ ↦ undecided "control flow in a static or a pattern's constant"
     ]
 

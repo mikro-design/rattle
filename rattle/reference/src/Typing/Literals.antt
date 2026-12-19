@@ -8,6 +8,7 @@ from RattleIeee.Bits use to_bits
 from RattleIeee.Float use Float, Format
 from RattleIeee.Round use round
 use RattleLanguage.Syntax as Mir
+from RattleLanguage.Target use Target, unsigned_word
 use RattleLanguage.Value
 from RattleLemmas.Lists use prefix_length
 from RattleReference.Prelude use
@@ -108,13 +109,13 @@ finite_bits _ (Float.inf _) = none
 finite_bits format number = some (to_bits format number)
 
 -- It is `none` if the literal doesn't fit the type.
-abbrev pub literal_bits : Ty → Literal → Option ℕ
-literal_bits _ (truth value) = some (if value then 1 else 0)
-literal_bits _ (bytes _) = none
-literal_bits τ (fraction is_negative n d) = elim (head τ) [
+abbrev pub literal_bits : Target → Ty → Literal → Option ℕ
+literal_bits _ _ (truth value) = some (if value then 1 else 0)
+literal_bits _ _ (bytes _) = none
+literal_bits target τ (fraction is_negative n d) = elim (head τ) [
   | of_char ↦ some n
   | of_scalar (Mir.float format) ↦ finite_bits format (round format is_negative n d)
   | of_scalar (Mir.maybe_nan format) ↦ finite_bits format (round format is_negative n d)
   | of_scalar (Mir.int it) ↦ integer_bits (is_signed τ) (Value.width it) is_negative n
-  | _ ↦ if is_integer τ then integer_bits (is_signed τ) 64 is_negative n else none
+  | _ ↦ if is_integer τ then integer_bits (is_signed τ) (Value.width (unsigned_word target)) is_negative n else none
 ]
